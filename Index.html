@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>KAS TAPS MILJONIERIUMI?</title>
+<style>
+  :root{
+    --deep:#061538; --deep2:#04102a; --text:#e6f0ff; --accent:#64b5f6;
+    --ok:#22c55e; --bad:#ef4444; --glass:rgba(255,255,255,.06);
+    --gold1:#f9d976; --gold2:#f39f86;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial}
+  body{
+    color:var(--text);display:flex;align-items:center;justify-content:center;padding:12px;
+    background:
+      radial-gradient(1200px 700px at 50% 20%, rgba(60,140,255,0.10), transparent 60%),
+      radial-gradient(900px 600px at 50% 80%, rgba(10,60,160,0.10), transparent 60%),
+      linear-gradient(180deg, var(--deep), var(--deep2));
+  }
+  .stage{width:min(1100px,98%);display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:stretch}
+  .card{background:linear-gradient(180deg, rgba(10,20,45,0.94), rgba(4,10,25,0.94));border-radius:16px;padding:16px;
+         box-shadow:0 30px 80px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.05);position:relative;overflow:hidden}
+  .header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .title{font-weight:900;font-size:clamp(18px,2.6vw,26px)}
+  .question-wrap{display:grid;place-items:center;margin-top:8px}
+  .question{min-height:64px;width:100%;max-width:820px;border-radius:18px;padding:12px 18px;background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+             border:2px solid rgba(100,181,246,0.5); text-align:center; font-size:clamp(16px,2.1vw,20px); font-weight:900; box-shadow:0 10px 30px rgba(0,0,0,0.45); position:relative}
+  .timerText{position:absolute;right:6px;top:6px;font-weight:900;font-size:clamp(12px,1.8vw,16px)}
+  .answers{margin-top:12px;display:grid;gap:10px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ans{position:relative;background:radial-gradient(160% 200% at 50% 0%, rgba(14,165,233,0.18), rgba(29,78,216,0.08));
+        border:2px solid rgba(100,181,246,0.6);color:#e8f2ff;padding:12px;border-radius:999px;cursor:pointer;font-weight:900;
+        display:flex;align-items:center;gap:10px;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,0.45);font-size:clamp(14px,2vw,18px);z-index:1}
+  .badge{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;background:linear-gradient(180deg,#0ea5e9,#1d4ed8);display:grid;place-items:center;font-weight:900}
+  .ans.correct{background:linear-gradient(180deg, rgba(34,197,94,0.35), rgba(22,163,74,0.2)); border-color:var(--ok)}
+  .ans.wrong{background:linear-gradient(180deg, rgba(239,68,68,0.35), rgba(220,38,38,0.2)); border-color:var(--bad)}
+  .ans.disabled{opacity:.5; pointer-events:none}
+  .ladder{position:sticky;top:8px;background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:10px}
+  .ladder .row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;margin:3px 0;border:1px solid rgba(255,255,255,.08)}
+  .ladder .row.future{background:rgba(255,255,255,.03); color:#cfe0ff}
+  .ladder .row.current{background:rgba(100,181,246,.10); border-color:rgba(100,181,246,.35)}
+  .ladder .row.passed{background:linear-gradient(90deg, rgba(249,217,118,.15), rgba(243,159,134,.15)); border-color:rgba(249,217,118,.35)}
+  .ladder .row .money{
+    background:linear-gradient(90deg,var(--gold1),var(--gold2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900;
+    text-shadow:0 0 10px rgba(249,217,118,.25);
+  }
+  .controls{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  button{background:#0ea5e9;border:none;padding:10px 14px;border-radius:12px;font-weight:900;cursor:pointer;color:#03132c;box-shadow:0 10px 26px rgba(0,0,0,0.4);font-size:clamp(12px,1.8vw,14px)}
+  .secondary{background:#1d4ed8;color:#e8f2ff}
+  .mute{background:transparent;border:2px solid #64b5f6;color:#e8f2ff}
+  .audioStatus{font-size:12px;opacity:.85;padding:4px 8px;border:1px solid rgba(255,255,255,.2);border-radius:8px}
+  @media(max-width:980px){.stage{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+
+  .lifelines{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .life{background:#10b981;color:#03231b;}
+  .life.used{opacity:.5;pointer-events:none}
+  .hint{margin-top:8px;background:var(--glass);border:1px solid rgba(255,255,255,.12);padding:10px;border-radius:10px;display:none}
+
+  .corner-logo{
+    position:fixed;top:10px;left:10px;width:120px;height:auto;z-index:9999;
+    padding:6px 8px;background:var(--glass);border:1px solid rgba(255,255,255,.1);border-radius:12px;backdrop-filter: blur(6px);
+  }
+
+  .welcome{position:fixed;inset:0;background:rgba(3,10,25,.96);display:flex;align-items:center;justify-content:center;z-index:999999}
+  .wel-card{width:min(640px,92%);background:linear-gradient(180deg,#0b1c46,#061538);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:22px;color:#e8f2ff;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center}
+  .wel-title{font-size:clamp(18px,2.6vw,26px);font-weight:900;margin:12px 0 6px}
+  .wel-sub{font-size:clamp(16px,2.2vw,20px);font-weight:900;margin:6px 0 0}
+  .wel-btn{margin-top:14px;background:#22c55e;color:#03132c;border:none;border-radius:12px;padding:12px 18px;font-weight:900;cursor:pointer;box-shadow:0 18px 40px rgba(34,197,94,.35)}
+  .techin-logo{width:180px;height:auto;margin:0 auto 8px;display:block}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<!-- pastovus TECHIN logotipas -->
+<svg class="corner-logo" viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg" aria-label="TECHIN logotipas">
+  <rect x="0" y="0" width="300" height="140" fill="#22c55e"/>
+  <g stroke="#0b3b4a" stroke-width="14" fill="none">
+    <rect x="40" y="40" width="80" height="60"/>
+    <rect x="180" y="40" width="80" height="60"/>
+    <rect x="95" y="25" width="110" height="90"/>
+  </g>
+  <text x="150" y="125" font-family="Inter, Arial" font-size="36" text-anchor="middle" fill="#ffffff" stroke="#0b3b4a" stroke-width="3" font-weight="900">TECHIN</text>
+</svg>
+
+<div class="stage">
+  <div class="card">
+    <div class="header">
+      <div class="title">KAS TAPS MILJONIERIUMI?</div>
+      <div style="margin-left:auto" class="audioStatus" id="audioStatus">Garsas: pasiruošęs</div>
+    </div>
+
+    <div class="question-wrap">
+      <div class="question" id="questionBox">
+        Paspauskite PRADĖTI, kad paleistumėte žaidimą.
+        <div class="timerText"><span id="time">30</span>s</div>
+      </div>
+    </div>
+
+    <div class="answers">
+      <div class="row" id="row1"></div>
+      <div class="row" id="row2"></div>
+    </div>
+
+    <div class="lifelines">
+      <button id="life5050" class="life">50:50</button>
+      <button id="lifeFriend" class="life">Draugo pagalba</button>
+      <button id="lifeCall" class="life">Skambutis</button>
+    </div>
+    <div class="hint" id="hintBox"></div>
+
+    <div class="controls">
+      <button id="restartBtn" class="secondary">Iš naujo</button>
+      <div class="audioBox">
+        🔊 <input id="vol" type="range" min="0" max="100" value="60">
+        <button id="mute" class="mute">Mute</button>
+        <button id="test" class="mute">Test tiksėjimą</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ladder" id="ladder"></div>
+  </div>
+</div>
+
+<!-- pradžios langas -->
+<div class="welcome" id="welcome" role="dialog" aria-modal="true">
+  <div class="wel-card">
+    <svg class="techin-logo" viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg" aria-label="TECHIN logotipas">
+      <rect x="0" y="0" width="300" height="140" fill="#22c55e"/>
+      <g stroke="#0b3b4a" stroke-width="14" fill="none">
+        <rect x="40" y="40" width="80" height="60"/>
+        <rect x="180" y="40" width="80" height="60"/>
+        <rect x="95" y="25" width="110" height="90"/>
+      </g>
+      <text x="150" y="125" font-family="Inter, Arial" font-size="36" text-anchor="middle" fill="#ffffff" stroke="#0b3b4a" stroke-width="3" font-weight="900">TECHIN</text>
+    </svg>
+    <div class="wel-title">Sveiki atvykę į TECHIN žaidimą</div>
+    <div class="wel-sub">Kas laimės milijoną?</div>
+    <button class="wel-btn" id="startUnified">Pradėti</button>
+  </div>
+</div>
+
+<div class="final hidden" id="final">
+  <div class="panel" style="background:linear-gradient(180deg,#0b1c46,#061538);border:1px solid rgba(255,255,255,.08);padding:20px;border-radius:16px;color:#e8f2ff;text-align:center;width:min(520px,92%);box-shadow:0 30px 80px rgba(0,0,0,0.6)">
+    <h2>Žaidimas baigtas!</h2>
+    <p>Teisingų atsakymų: <strong><span id="finalScore"></span></strong></p>
+    <p>Laimėta suma: <strong><span id="finalMoney"></span></strong></p>
+    <button id="again" class="secondary">Žaisti dar kartą</button>
+  </div>
+</div>
+
+<script>
+/* Klausimai tie patys; atsakymai – vieno sakinio, psichologiškai „sunkūs“ */
+const questions = [
+  { q:"Kuris klientas dažniausiai skuba ir nori būti aptarnautas pirmas?",
+    a:[
+      "Skubantis klientas — pirmumą suvokia kaip kontrolės atkūrimą, net jei tai didina sprendimo riziką.",
+      "Ramus klientas — prioritetą suteikia tvarkai, todėl pirmumo aktyviai nesiekia.",
+      "Abejojantis klientas — vengia ankstyvos pozicijos, kad išvengtų kognityvinės disonanso kainos.",
+      "Linksmas klientas — statusą išmaino į santykių kokybę ir bendravimą."
+    ], correctIndex:0 },
+  { q:"Kuris klientas dažniausiai prašo patvirtinimo, kad pasirinko teisingai?",
+    a:[
+      "Abejojantis klientas — nerimą gesina mikro-patvirtinimais po kiekvieno žingsnio.",
+      "Skubantis klientas — patvirtinimus laiko inercijos stabdžiu be apčiuopiamos vertės.",
+      "Linksmas klientas — remiasi santykio tonu, o ne formalizuotais įrodymais.",
+      "Ramus klientas — seka kriterijais ir tik retkarčiais tikrinasi papildomai."
+    ], correctIndex:0 },
+  { q:"Kuris klientas labiausiai vertina aiškią struktūrą ir ramų tempą?",
+    a:[
+      "Ramus klientas — informacijos triukšmą perverčia į aiškius, prognozuojamus etapus.",
+      "Skubantis klientas — struktūrą aukoja greičio iliuzijai ir baigties kontūrui.",
+      "Linksmas klientas — reaguoja į emocinę dinamiką labiau nei į schemą.",
+      "Abejojantis klientas — plečia pasirinkimų lauką, bet ne tempą."
+    ], correctIndex:0 },
+  { q:"Kuris klientas labiau reaguoja į emocinį toną nei į faktus?",
+    a:[
+      "Linksmas klientas — sprendimą lemia santykio klimatas, o ne detalės granulė.",
+      "Ramus klientas — prioritetą teikia patikrinamiems duomenims ir kriterijams.",
+      "Skubantis klientas — fokusuojasi į rezultatą ir terminą.",
+      "Abejojantis klientas — ieško papildomų rodiklių vietoj emocijų."
+    ], correctIndex:0 },
+  { q:"Kuriam klientui geriausiai veikia trumpa, aiški, žingsnis po žingsnio instrukcija?",
+    a:[
+      "Abejojančiam klientui — struktūra sumažina neapibrėžtumą ir suteikia psichologinę atramą sprendimui.",
+      "Linksmajam klientui — dažniau užtenka teigiamo pavyzdžio ir tono.",
+      "Ramiajam klientui — reikalingas platesnis kontekstas ir aptarimas.",
+      "Skubančiajam klientui — pakanka galutinės rekomendacijos be tarpinės schemos."
+    ], correctIndex:0 },
+  { q:"Kuris klientas dažniau iš anksto turi nuomonę ir ją gina iki galo?",
+    a:[
+      "Skubantis klientas — anksti įsipareigoja ir gina pasirinkimą dėl vidinės nuoseklumo paklausos.",
+      "Abejojantis klientas — sąmoningai atideda poziciją, kad išvengtų užsirakinimo.",
+      "Ramus klientas — vengia poliarizacijos, teikdamas pirmenybę stabilumui.",
+      "Linksmas klientas — prioritetą teikia santykiui, ne pozicijos gynybai."
+    ], correctIndex:0 },
+  { q:"Kuris klientas labiau vertina santykį ir humoro toną nei techninius niuansus?",
+    a:[
+      "Linksmas klientas — socialinis komfortas kuria pasitikėjimą net esant informacijos spragoms.",
+      "Ramus klientas — vertina tikslumą ir faktų patikimumą.",
+      "Abejojantis klientas — laukia papildomų įrodymų prieš įsipareigodamas.",
+      "Skubantis klientas — sutelkia dėmesį į rezultatą ir kainą."
+    ], correctIndex:0 }
+];
+const letters=["A.","B.","C.","D."];
+const levels=[50,100,500,1000,10000,100000,1000000];
+
+let current=-1,time=30;
+let correctCount=0;
+let nextQueued=false;
+let ctx=null, master=null, oceanGain=null, pianoGain=null, tickGain=null;
+let metronomeId=null, countdownId=null, oceanInterval=null, pianoTimer=null;
+
+/* švelni muzika (vandenynas + pianinas) ir minkštas tiksėjimas */
+function ensureContext(){const AC=window.AudioContext||window.webkitAudioContext;if(!ctx){ctx=new AC();}}
+function createMaster(){
+  const main=ctx.createGain(); main.gain.value=1;
+  master=ctx.createGain(); master.gain.value=(document.getElementById('vol').value|0)/100;
+  main.connect(master).connect(ctx.destination);
+  oceanGain=ctx.createGain(); oceanGain.gain.value=0.08; oceanGain.connect(main);
+  pianoGain=ctx.createGain(); pianoGain.gain.value=0.07; pianoGain.connect(main);
+  tickGain=ctx.createGain(); tickGain.gain.value=0.40; tickGain.connect(main);
+}
+function oceanWash(){
+  const len=Math.floor(ctx.sampleRate*1.0), buf=ctx.createBuffer(1,len,ctx.sampleRate), ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++){ch[i]=(Math.random()*2-1)*0.42*Math.pow(1-i/len,2);}
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=800; lp.Q.value=0.4;
+  const g=ctx.createGain(); g.gain.value=0; src.connect(lp).connect(g).connect(oceanGain);
+  const t=ctx.currentTime; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.14,t+0.12); g.gain.exponentialRampToValueAtTime(0.001,t+1.0);
+  src.start(t); src.stop(t+1.05);
+}
+function startOceanLoop(){ if(oceanInterval) clearInterval(oceanInterval); oceanWash(); oceanInterval=setInterval(oceanWash,1100); }
+function piano(freq,start,dur=1.8){
+  const o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=freq;
+  const g=ctx.createGain(); g.gain.value=0; const t=ctx.currentTime+start; o.connect(g).connect(pianoGain);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.10,t+0.03); g.gain.exponentialRampToValueAtTime(0.008,t+0.25); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function schedulePiano(base=0){
+  if(pianoTimer) clearTimeout(pianoTimer);
+  const A=220,C=261.63,E=329.63,F=349.23,G=392,B=493.88,D=293.66, chords=[[A,C,E],[F,A,C],[C,E,G],[G,B,D]];
+  chords.forEach((ch,i)=>{const t=base+i*3.0; ch.forEach((f,j)=>piano(f,t+j*0.1,2.0));});
+  pianoTimer=setTimeout(()=>schedulePiano(base+12.0),12000);
+}
+function clockTick(){
+  const len=Math.floor(ctx.sampleRate*0.04), buf=ctx.createBuffer(1,len,ctx.sampleRate), ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++){const x=i/len; ch[i]=(Math.random()*2-1)*(1-x);}
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=2200; bp.Q.value=3;
+  const g=ctx.createGain(); g.gain.value=0; src.connect(bp).connect(g).connect(tickGain);
+  const t=ctx.currentTime; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.40,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+  src.start(t); src.stop(t+0.12);
+}
+
+/* UI / logika */
+function $(id){return document.getElementById(id);}
+function drawLadder(){
+  const box=$('ladder'); box.innerHTML='';
+  levels.forEach((v,i)=>{
+    const row=document.createElement('div'); row.className='row '+(i<current?'passed':i===current?'current':'future');
+    row.innerHTML=`<span>${i+1}. Klausimas</span><b class="money">${v} €</b>`;
+    box.appendChild(row);
+  });
+}
+function setQuestion(){
+  const q=questions[current];
+  $('questionBox').innerHTML = `${current+1}. ${q.q} <div class="timerText"><span id="time">${time}</span>s</div>`;
+  $('row1').innerHTML=''; $('row2').innerHTML='';
+  const rows=[$('row1'),$('row2')];
+  q.a.forEach((txt,i)=>{
+    const btn=document.createElement('button'); btn.className='ans';
+    const clean=txt.replace(/^[A-D]\.\s*/,'').trim();
+    btn.innerHTML=`<span class="badge">${letters[i]}</span> ${clean}`;
+    btn.addEventListener('click',()=>pick(i),{once:true});
+    (i<2?rows[0]:rows[1]).appendChild(btn);
+  });
+  $('hintBox').style.display='none'; $('hintBox').textContent='';
+  nextQueued=false;
+}
+function pick(i){
+  if(nextQueued) return;
+  const q=questions[current];
+  const buttons=Array.from(document.querySelectorAll('.ans'));
+  buttons.forEach((b,idx)=>{ if(idx===q.correctIndex) b.classList.add('correct'); else b.classList.add('wrong'); b.disabled=true; });
+  if(i===q.correctIndex){ correctCount++; }
+  nextQueued=true;
+  setTimeout(()=>{ next(); }, 900); // žaidimas TĘSIASI net ir po neteisingo
+}
+function next(){
+  current++;
+  if(current>=questions.length){ finish(); return; }
+  time=30; updateTimer(); setQuestion(); drawLadder();
+}
+function finish(){
+  clearInterval(oceanInterval); oceanInterval=null;
+  clearTimeout(pianoTimer); pianoTimer=null;
+  clearInterval(metronomeId); metronomeId=null;
+  const idx=Math.max(0,Math.min(correctCount-1,levels.length-1));
+  $('finalScore').textContent=correctCount;
+  $('finalMoney').textContent=(idx>=0?levels[idx]:0)+' €';
+  $('final').classList.remove('hidden');
+}
+function updateTimer(){const t=$('time'); if(t) t.textContent=time;}
+
+/* pagalbos */
+function use5050(){
+  const q=questions[current]; if(this.classList.contains('used')) return;
+  const idxs=[0,1,2,3].filter(i=>i!==q.correctIndex);
+  for(let k=0;k<2;k++){
+    const r=Math.floor(Math.random()*idxs.length);
+    const toDisable=idxs.splice(r,1)[0];
+    const btn=document.querySelectorAll('.ans')[toDisable];
+    if(btn){btn.classList.add('disabled'); btn.disabled=true; btn.innerHTML=`<span class="badge">${letters[toDisable]}</span> —`; }
+  }
+  this.classList.add('used');
+}
+function friendHelp(){
+  if(this.classList.contains('used')) return;
+  const q=questions[current]; const hint=$('hintBox');
+  const suggest=Math.random()<0.8? q.correctIndex : [0,1,2,3].filter(i=>i!==q.correctIndex)[Math.floor(Math.random()*3)];
+  hint.textContent=`Draugas: greičiausiai „${letters[suggest]}“, bet verta dar kartą peržvelgti klausimo akcentą.`;
+  hint.style.display='block'; this.classList.add('used');
+}
+function phoneCall(){
+  if(this.classList.contains('used')) return;
+  const q=questions[current]; const hint=$('hintBox');
+  const suggest=Math.random()<0.85? q.correctIndex : [0,1,2,3].filter(i=>i!==q.correctIndex)[Math.floor(Math.random()*3)];
+  time=Math.min(60,time+15); updateTimer();
+  hint.textContent=`Skambutis: imu „${letters[suggest]}“. Pridedu +15 s.`;
+  hint.style.display='block'; this.classList.add('used');
+}
+
+/* Start / valdikliai */
+async function startAll(){
+  ensureContext(); createMaster(); await ctx.resume().catch(()=>{});
+  startOceanLoop(); schedulePiano(0); metronomeId=setInterval(clockTick,1000);
+  current=-1; correctCount=0; next();
+  if(countdownId) clearInterval(countdownId);
+  countdownId=setInterval(()=>{ time--; if(time<=0){ next(); } else{ updateTimer(); }},1000); // pasibaigus laikui – irgi pereinam
+  document.getElementById('welcome').classList.add('hidden');
+}
+function bindUnifiedStart(btn){ ['click','touchend','pointerup'].forEach(ev=> btn.addEventListener(ev,startAll,{once:true})); }
+bindUnifiedStart(document.getElementById('startUnified'));
+
+document.getElementById('restartBtn').addEventListener('click', ()=>location.reload());
+document.getElementById('again').addEventListener('click', ()=>location.reload());
+document.getElementById('test').addEventListener('click', async ()=>{ ensureContext(); await ctx.resume().catch(()=>{}); clockTick(); });
+document.getElementById('mute').addEventListener('click', async ()=>{
+  ensureContext(); await ctx.resume().catch(()=>{});
+  if(master
